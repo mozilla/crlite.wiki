@@ -18,4 +18,6 @@ See the Technology Overview for details on the tools
 
 ## What happens if an issuer is unknown?
 
+## How can you know if a given issuer has its data in CRLite?
+
 ## What happens if CRLite says a certificate is revoked but OCSP says it's valid?
