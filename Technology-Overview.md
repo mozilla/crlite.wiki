@@ -4,7 +4,7 @@ CRLite is a WebPKI-wide certificate revocation system, to be distributed via Rem
 As of this writing, CRLite consists of several components:
 
 ## Google Firestore
-Bulk storage of all unexpired certificates in the Web PKI, as well as CT log metadata. They are organized in a heirarchy:
+Bulk storage of all unexpired certificates in the Web PKI, as well as CT log metadata. They are organized in a hierarchy:
 ```
 logs
     /<url>
@@ -15,9 +15,12 @@ ct
                                 /certs
                                        /<certificate SPKI string>
 ```
+The `logs` entries contain information used by `ct-mapreduce` to keep track of CT log downloads.
+
+The `ct` entries contain the certificate PEM data for all non-expired certificates in the Web PKI. They are bucketed first by their `notAfter` expiration date and hour, making it easy to filter out irrelevant certificates. Then they are bucketed by the issuer's public key.
 
 ## Google Memorystore (Redis)
-Fast lists of all unexpired certificate serial numbers, their issuers, and metadata (such as CRL distribution URLs).
+The active set of unexpired certificate serial numbers, their issuers, and metadata (such as CRL distribution URLs) are maintained in Redis, which is then queried for the construction of CRLite filters. As `ct-mapreduce` downloads from CT, relevant certificates are inserted into Redis. If there's a problem with the Redis data, or the instance needs to be reset for any reason, there's a rebuild tool that reconstructs the data.
 
 ## A container, `crlite-fetch`
 https://github.com/mozilla/crlite/tree/master/containers/crlite-fetch
