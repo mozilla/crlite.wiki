@@ -107,4 +107,4 @@ See the main [README.md](https://github.com/mozilla/crlite/blob/master/README.md
 
 ## Why don't you also scrape OCSP?
 
-It's extremely inefficient, having to do so many OCSP queries. While the original paper's implementation did it, and so did [`casebenton/certificate-revocation-analysis`](https://github.com/casebenton/certificate-revocation-analysis) (our initial proof-of-principal), but downloading CRLs scales much better, and we think that if CRLite gains traction, there'll finally be reasons for CAs to issue CRLs again.
+It's extremely inefficient, having to do so many OCSP queries. While the original paper's implementation did it, and so did [`casebenton/certificate-revocation-analysis`](https://github.com/casebenton/certificate-revocation-analysis) (our initial proof-of-principal), downloading CRLs scales much better. If CRLite gains traction, OCSP bandwidth savings and speedups may prove to be reasons for CAs to issue CRLs.
