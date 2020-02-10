@@ -20,11 +20,11 @@ The remaining issues are whether the Issuer is included/enrolled in the CRLite f
 
 ## Why doesn't CRLite use SHA2/SH3/etc?
 
-We’re using MurmurHash3 because it’s fast and there’s no currently-known need for a cryptographically secure hash function. Even though Murmur is not designed to be cryptographically secure, as a mitigating factor the input data for Murmur includes a SHA256 hash to provide pseudo-random information into its calculation.
+We’re using MurmurHash3 because it’s fast and there’s no currently-known need for a cryptographically secure hash function. Even though Murmur is not designed to be cryptographically secure, the input data for Murmur includes a SHA256 hash of the certificate's Subject Public Key Information (SPKI) and its serial number.
 
-There are few hashes needed for Firefox clients to check CRLite (one per level), so if in the future we need to move to a more secure hash function, the majority of the additional complexity will happen at the infrastructure-side, which can more easily scale up. 
+The obvious threat model against the input data involves manipulating hashes through manipulation of certificate serial numbers -- which are selected by CAs and have certain requirements on them by the CABForum Baseline Requirements, making them difficult as a vector of attack. Nevertheless, this is an area of active research.  
 
-The obvious threat model against the input data involves manipulating hashes through manipulation of certificate serial numbers -- which have certain requirements on them by the CABForum Baseline Requirements, making them difficult as a vector of attack. Nevertheless, this is an area of active research.
+There are few hashes needed for Firefox clients to check CRLite (one per level), so if in the future we need to move to a more secure hash function, the majority of the additional complexity will happen at the infrastructure-side, which can more easily scale up.
 
 ## How large are the delta updates for CRLite?
 
