@@ -99,7 +99,7 @@ With sufficient memory, you'll get the output filter; it should be deterministic
 
 ## How can I query my CRLite filter?
 
-To be written, but the https://github.com/mozilla/rust-cascade project is what's used by Firefox.
+Firefox uses https://github.com/mozilla/rust-cascade . There's a simple Python tool for this called [moz_crlite_query](https://github.com/mozilla/moz_crlite_query) which can be installed from [PyPi](https://pypi.org/project/moz-crlite-query/) as `pip install moz_crlite_query`.
 
 ## How can I run the CRLite backend infrastructure myself?
 
