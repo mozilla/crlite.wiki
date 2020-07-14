@@ -68,15 +68,15 @@ http --download --output filter.mlbf ${base_url}${path}
 
 ## Where can I get the CRLite data that is used to make filters?
 
-The staging data is hosted in Google Cloud Storage in a bucket named `crlite_filters`. The web interface for the files is accessible publicly here, though it requires a Google login.
+The staging data is hosted in Google Cloud Storage in a bucket named `crlite_filters_staging`. The web interface for the files is accessible publicly here, though it requires a Google login.
 
-https://console.cloud.google.com/storage/browser/crlite_filters
+https://console.cloud.google.com/storage/browser/crlite_filters_staging
 
 The [Google `gsutil` tool](https://cloud.google.com/storage/docs/gsutil) is handy for downloading entire datasets (~7 GB each). These commands would download all the files:
 
 ```sh
 mkdir crlite-dataset/
-gsutil -m cp -r gs://crlite_filters/20200101-0 crlite-dataset/
+gsutil -m cp -r gs://crlite_filters_staging/20200101-0 crlite-dataset/
 ```
 
 The `known` folder contains JSON files named by the enrolled issuing CA of all their unexpired DER-encoded serial numbers. The `revoked` folder has files of the same issuing CA format, but contains DER-encoded serial numbers of the revoked certificates. The serials in `revoked` are not guarnateed to be a subset of `known`, as many are likely expired, so set math is required to get `known revoked` from the directories.
