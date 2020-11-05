@@ -30,6 +30,8 @@ There are few hashes needed for Firefox clients to check CRLite (one per level),
 
 They tend to be between 20kB and 50kB, in a form we call "stashes". You can use the [`crlite_status`](https://github.com/jcjones/crlite_status) tool to investigate the sizes of recent runs. Similarly, you can use [`moz_crlite_query`](https://github.com/mozilla/moz_crlite_query/) to read and evaluate certificates against the filter+stash sets.
 
+You can see an output of the [crlite-status tool]( https://pypi.org/project/crlite-status/), which shows filter statistics by date, here: https://gist.github.com/jcjones/1fd9f63f93c7b85f87f4ac9b0f134905
+
 ## How do you pick what CAs are included in CRLite?
 
 While we initially thought we would hand-pick some issuing CAs, at this point all CAs that have fresh Certificate Revocation Lists (CRLs) encoded into their issued certificates get included into CRLite. Freshness meaning that the CRLs' signatures are valid and that they aren't passed their `NextUpdate` time. Analysis why issuers become unenrolled in CRLite is still active, but the usual culprit in the logs is that the next CRL simply can't be downloaded by the CRLite `aggregate-crls` tooling, which has limited retry and resume functionality. As that gets more robust -- and as issuing CA's CRL hosting infrastructures get more robust -- we expect the churn to reduce substantially.
@@ -68,11 +70,10 @@ http --download --output filter.mlbf ${base_url}${path}
 
 ## Where can I get the CRLite data that is used to make filters?
 
-The production data is hosted in Google Cloud Storage in a bucket named `crlite-filters-prod`. The web interface for the files is accessible publicly here, though it requires a Google login.
+The production data is hosted in Google Cloud Storage in a bucket named `crlite-filters-prod`. The web interface for the files is accessible publicly here, though browsing it requires a Google login: https://console.cloud.google.com/storage/browser/crlite-filters-prod
 
-(The staging data is accessed the same way, in a bucket named `crlite_filters_staging`)
+The staging environment, which contains only a fraction of the WebPKI, is here: https://console.cloud.google.com/storage/browser/crlite-filters-stage
 
-https://console.cloud.google.com/storage/browser/crlite-filters-prod
 
 The [Google `gsutil` tool](https://cloud.google.com/storage/docs/gsutil) is handy for downloading entire datasets (~7 GB each). These commands would download all the files:
 
@@ -86,6 +87,14 @@ The `known` folder contains JSON files named by the enrolled issuing CA of all t
 The `mlbf` folder contains the filter and its metadata as-generated.
 
 The `log` folder contain all the logs for the runs. As of this writing, many errors and warnings are still emitted that require bugfixing in one fashion or other. There are also many pointers to potential CRL problems with CAs, though few are compliance issues, and at least some are known to be innocent problems.
+
+## How can I access statistics about the available filters?
+
+The [`crlite-status` tool]( https://pypi.org/project/crlite-status/) is probably what you're looking for. You can get it from pypi:
+```sh
+pip3 install crlite-status
+crlite-status 8
+```
 
 ## How can I produce my own CRLite filter?
 
@@ -101,7 +110,7 @@ With sufficient memory, you'll get the output filter; it should be deterministic
 
 ## How can I query my CRLite filter?
 
-Firefox uses https://github.com/mozilla/rust-cascade . There's a simple Python tool for this called [moz_crlite_query](https://github.com/mozilla/moz_crlite_query) which can be installed from [PyPi](https://pypi.org/project/moz-crlite-query/) as `pip install moz_crlite_query`.
+Firefox uses https://github.com/mozilla/rust-cascade . There's a simple Python tool for this called [moz_crlite_query](https://github.com/mozilla/moz_crlite_query) which can be installed from [PyPi](https://pypi.org/project/moz-crlite-query/) as `pip install moz_crlite_query`. 
 
 ## How can I run the CRLite backend infrastructure myself?
 
