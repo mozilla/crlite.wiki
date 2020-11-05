@@ -110,7 +110,20 @@ With sufficient memory, you'll get the output filter; it should be deterministic
 
 ## How can I query my CRLite filter?
 
-Firefox uses https://github.com/mozilla/rust-cascade . There's a simple Python tool for this called [moz_crlite_query](https://github.com/mozilla/moz_crlite_query) which can be installed from [PyPi](https://pypi.org/project/moz-crlite-query/) as `pip install moz_crlite_query`. 
+Firefox uses https://github.com/mozilla/rust-cascade . There's a simple Python tool for this called [moz_crlite_query](https://github.com/mozilla/moz_crlite_query) which can be installed from [PyPi](https://pypi.org/project/moz-crlite-query/) as `pip3 install moz_crlite_query`.  Keep in mind it requires Python 3.7+:
+
+```sh
+pip3 install moz_crlite_query
+cat >/tmp/top4.txt <<EOF
+apple.com
+youtube.com
+www.google.com:443
+# This is definitely half of my top 8 spaces
+www.blogger.com
+EOF
+
+moz_crlite_query --hosts mozilla.com firefox.com --hosts getfirefox.net --hosts-file /tmp/top4.txt
+```
 
 ## How can I run the CRLite backend infrastructure myself?
 
