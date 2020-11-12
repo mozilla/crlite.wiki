@@ -93,7 +93,7 @@ The `log` folder contain all the logs for the runs. As of this writing, many err
 The [`crlite-status` tool]( https://pypi.org/project/crlite-status/) is probably what you're looking for. You can get it from pypi:
 ```sh
 pip3 install crlite-status
-crlite-status 8
+crlite_status 8
 ```
 
 ## How can I produce my own CRLite filter?
