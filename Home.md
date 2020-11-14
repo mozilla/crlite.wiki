@@ -34,7 +34,11 @@ You can see an output of the [crlite-status tool]( https://pypi.org/project/crli
 
 ## How do you pick what CAs are included in CRLite?
 
-While we initially thought we would hand-pick some issuing CAs, at this point all CAs that have fresh Certificate Revocation Lists (CRLs) encoded into their issued certificates get included into CRLite. Freshness meaning that the CRLs' signatures are valid and that they aren't passed their `NextUpdate` time. Analysis why issuers become unenrolled in CRLite is still active, but the usual culprit in the logs is that the next CRL simply can't be downloaded by the CRLite `aggregate-crls` tooling, which has limited retry and resume functionality. As that gets more robust -- and as issuing CA's CRL hosting infrastructures get more robust -- we expect the churn to reduce substantially.
+All CAs that have fresh Certificate Revocation Lists (CRLs) encoded into their issued certificates get included into CRLite. Freshness meaning that the CRLs' signatures are valid and that they aren't passed their `NextUpdate` time. 
+
+We initially thought we would hand-pick some issuing CAs, but automation was simpler.
+
+Analysis why issuers become unenrolled in CRLite is still active, but the usual culprit in the logs is that the next CRL simply can't be downloaded by the CRLite `aggregate-crls` tooling, which has limited retry and resume functionality. There is audit data available using the [crlite-status tool]( https://pypi.org/project/crlite-status/) with the `--crl` options to analyze when issuers are being enrolled or unenrolled in CRLite.
 
 ## What happens if a certificate is too new?
 
