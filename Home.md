@@ -132,3 +132,13 @@ See the main [README.md](https://github.com/mozilla/crlite/blob/master/README.md
 ## Why don't you also scrape OCSP?
 
 It's extremely inefficient, having to do so many OCSP queries. While the original paper's implementation did it, and so did [`casebenton/certificate-revocation-analysis`](https://github.com/casebenton/certificate-revocation-analysis) (our initial proof-of-principal), downloading CRLs scales much better. If CRLite gains traction, OCSP bandwidth savings and speedups may prove to be reasons for CAs to issue CRLs.
+
+## What are the "stashes"?
+
+They're binary-encoded flat lists of Issuer Subject Public Key Information hashes, followed by a list of serial numbers. 
+
+The [read_keys.py](https://github.com/mozilla/crlite/blob/main/create_filter_cascade/read_keys.py) script can read stash files.
+
+## What determines whether a new filter gets distributed, or a new stash distributed?
+
+Currently CRLite uses a heuristic that end-users will collect stashes until the total size of the collected stashes is going to be larger than a new filter. At that point, the infrastructure will switch over to a new filter and clear all existing stashes.
