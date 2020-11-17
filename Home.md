@@ -151,4 +151,10 @@ Currently CRLite uses a heuristic that end-users will collect stashes until the 
 
 Mozilla monitors all the logs listed in [Google's main list](https://www.gstatic.com/ct/log_list/log_list.json ). There's a script in the repository, [list_all_active_ct_logs](https://github.com/mozilla/crlite/blob/main/setup/list_all_active_ct_logs), which can parse Google's list, but the actual production CRLite entry uses all logs in list without filtering, and is periodically updated. Issue #144 covers the idea of loading Google's list during ct-fetch startup as an optional step.
 
+## What gets stored in Redis?
 
+ct-fetch stores certificate serial numbers and CRL distribution points in the Redis database.
+
+Serial numbers are stored as [Redis sets](https://redis.io/commands/sadd) with the keys being named in the form `serials::<expiration date and hour>::<issuer>`, with each key's expiration set to [automatically expunge upon reaching the expiration day-and-hour](https://github.com/jcjones/ct-mapreduce/blob/2ad784db0d8b08cb3d80ab132cc8700c966f890a/storage/knowncertificates.go#L38).
+
+CRL distribution points [are also stored as Redis sets](https://github.com/jcjones/ct-mapreduce/blob/2ad784db0d8b08cb3d80ab132cc8700c966f890a/storage/issuermetadata.go#L48), with keys in the form `crls::<issuer>`, and CRL DPs do not expire; as they are discovered, CRLite assumes they will be updated until the retirement of the issuer.
