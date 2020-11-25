@@ -147,6 +147,8 @@ The [read_keys.py](https://github.com/mozilla/crlite/blob/main/create_filter_cas
 
 Currently CRLite uses a heuristic that end-users will collect stashes until the total size of the collected stashes is going to be larger than a new filter. At that point, the infrastructure will switch over to a new filter and clear all existing stashes.
 
+The contract between CRLite clients and the infrastructure allows the infrastructure to adjust this heuristic at will. Most likely, this will be modified over time to optimize client-side searches, as searching the stashes is slower than searching the Bloom filter cascade, and purely choosing to update the filter on file-size does not account for those speed differences.
+
 ## What CT logs are monitored?
 
 Mozilla monitors all the logs listed in [Google's main list](https://www.gstatic.com/ct/log_list/log_list.json ). There's a script in the repository, [list_all_active_ct_logs](https://github.com/mozilla/crlite/blob/main/setup/list_all_active_ct_logs), which can parse Google's list, but the actual production CRLite entry uses all logs in list without filtering, and is periodically updated. Issue #144 covers the idea of loading Google's list during ct-fetch startup as an optional step.
