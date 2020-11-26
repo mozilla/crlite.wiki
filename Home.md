@@ -4,9 +4,9 @@ See the Technology Overview for details on the tools
 
 ## How much does CRLite compress data?
 
-CRLite promises substantial compression of the dataset; In our staging environment, the binary form of all unexpired certificate serial numbers comprises about 16 GB of memory in Redis; the hexadecimal form of all enrolled and unexpired certificate serial numbers comprises about 6.7 GB on disk, while the resulting binary Bloom filter compresses to approximately 1.3 MB. 
+CRLite promises substantial compression of the dataset; In our staging environment, the binary form of all unexpired certificate serial numbers comprises about 16 GB of memory in Redis; the binary form of all enrolled and unexpired certificate serial numbers comprises about 1.7 GB on disk, while the resulting binary Bloom filter compresses to approximately 5 MB.
 
-TODO: get a binary form of the 6.7 GB number
+These artifacts are in the `mlbf` folder for a given run, available in the published data-sets. See "[Where can I get the CRLite data that is used to make filters?](#where-can-i-get-the-crlite-data-that-is-used-to-make-filters)"
 
 ## Why is CRLite able to compress so much data?
 
