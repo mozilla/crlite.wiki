@@ -18,17 +18,9 @@ The key innovation for CRLite is that Certificate Transparency (CT) data can be 
 
 The remaining issues are whether the Issuer is included/enrolled in the CRLite filter set, which is provided as a flag along with the Firefox Intermediate Preloading data.
 
-## Why doesn't CRLite use SHA2/SH3/etc?
-
-We’re using MurmurHash3 because it’s fast and there’s no currently-known need for a cryptographically secure hash function. Even though Murmur is not designed to be cryptographically secure, the input data for Murmur includes a SHA256 hash of the issuer's Subject Public Key Information (SPKI) and the certificate's serial number.
-
-The obvious threat model against the input data involves manipulating hashes through manipulation of certificate serial numbers -- which have certain requirements on them by the CABForum Baseline Requirements, making them difficult as a vector of attack. Nevertheless, this is an area of active research.  
-
-There are few hashes needed for Firefox clients to check CRLite (one per level), so if in the future we need to move to a more secure hash function, the majority of the additional complexity will happen at the infrastructure-side, which can more easily scale up.
-
 ## How large are the delta updates for CRLite?
 
-They tend to be between 20kB and 50kB, in a form we call "stashes". You can use the [`crlite_status`](https://github.com/jcjones/crlite_status) tool to investigate the sizes of recent runs. Similarly, you can use [`moz_crlite_query`](https://github.com/mozilla/moz_crlite_query/) to read and evaluate certificates against the filter+stash sets.
+They tend to be between 20kB and 50kB, in a form we call "stashes". You can use the [`crlite_status`](https://github.com/jcjones/crlite_status) tool to investigate the sizes of recent runs. Similarly, you can use [`rust-query-crlite`](https://github.com/mozilla/crlite/tree/main/rust-query-crlite) to read and evaluate certificates against the filter+stash sets.
 
 You can see an output of the [crlite-status tool]( https://pypi.org/project/crlite-status/), which shows filter statistics by date, here: https://gist.github.com/jcjones/1fd9f63f93c7b85f87f4ac9b0f134905
 
@@ -50,34 +42,38 @@ CRLite won't be used. If the issuer is truly unknown, Firefox will give an unkno
 
 ## How can you know if a given issuer has its data in CRLite?
 
-CRLite will only run on issuers that are annotated as enrolled in CRLite in Firefox's Intermediate Preloading data. The list can be examined directly using your favorite JSON tooling at this URL: https://firefox.settings.services.mozilla.com/v1/buckets/security-state/collections/intermediates/records
-
-For details on downloading the attached data file, see the [Kinto Attachment](https://github.com/Kinto/kinto-attachment/) plugin for Kinto, used by Firefox Remote Settings.
+Each CRLite filter is published with a list of enrolled issuers. The easiest way to check if an issuer is enrolled is to query a certificate from that issuer against a filter using the `rust-query-crlite` tool with verbose logging (`-v`). If the issuer is not enrolled, the tool will output `NotEnrolled`. For more detailed instructions see "[How can I query my CRLite filter](https://github.com/mozilla/crlite/wiki/Home/_edit#how-can-i-query-my-crlite-filter)".
 
 ## What happens if CRLite says a certificate is revoked but OCSP says it's valid?
 
-In the short term, we're interested in gathering telemetry on these cases, though no such telemetry is currently defined. That said, at Internet-scale, this is likely a common occurrence: Certificate Authorities generally have lag in updating revocation information, and there's no requirement that CRLs and OCSP update together.
-
-If CRLite proves robust enough, in this scenario we would expect that the CRLite revocation would take precedence, and OCSP would never be checked.
+At Internet-scale, this is likely a common occurrence: Certificate Authorities generally have lag in updating revocation information, and there's no requirement that CRLs and OCSP update together. Firefox can be configured to double-check revoked certificate results from CRLite against OCSP (by setting `security.pki.crlite_mode = 3` in `about:config`). In this mode, if CRLite says a certificate is revoked, and OCSP says it is valid, then the OCSP result is used. This is currently the default behavior on Firefox Beta and Nightly channels. CRLite is not yet enabled on the Release channel.
 
 ## Where can I get CRLite data that Firefox uses?
 
 The CRLite filters are published manually at Firefox Remote Settings. You can examine the data using JSON tooling at this URL: https://firefox.settings.services.mozilla.com/v1/buckets/security-state/collections/cert-revocations/records
 
-For details on downloading the attached data file, see the [Kinto Attachment](https://github.com/Kinto/kinto-attachment/) plugin for Kinto, used by Firefox Remote Settings. But using `jq` and `httpie`, one can chain commands together to obtain the current filter by:
+The `rust-query-crlite` tool can be used to download a filter and store it in the format used by Firefox. See [How can I query my CRLite filter](https://github.com/mozilla/crlite/wiki/Home/_edit#how-can-i-query-my-crlite-filter) below.
 
-```sh
-base_url=$(http https://firefox.settings.services.mozilla.com/v1/ | jq -r '.capabilities.attachments.base_url')
-path=$(http https://firefox.settings.services.mozilla.com/v1/buckets/security-state/collections/cert-revocations/records | jq -r  '.data[0].attachment.location')
-http --download --output filter.mlbf ${base_url}${path}
+## How can I query my CRLite filter?
+
+Install the `rust-query-crlite` program from the CRLite repository by running `cargo install --path ./crlite/rust-query-crlite`.
+
+Your Firefox profile contains a subdirectory called `security_state`. To query the CRLite filter used by your Firefox profile, run:
 ```
+rust-query-crlite -vvv --db /path/to/security_state x509 /path/to/certificate1 /path/to/certificate2 [...]
+```
+or
+```
+rust-query-crlite -vvv --db /path/to/security_state https host1.example.com host2.example.com [...]
+```
+
+The provided `security_state` directory does not have to be in a Firefox profile. To download the current CRLite filter pass `--update prod`. (Note that this cannot currently be used to populate an empty Firefox `security_state` directory because Firefox requires additional metadata about the freshness of filters which is not populated by `rust-query-crlite`.)
 
 ## Where can I get the CRLite data that is used to make filters?
 
 The production data is hosted in Google Cloud Storage in a bucket named `crlite-filters-prod`. The web interface for the files is accessible publicly here, though browsing it requires a Google login: https://console.cloud.google.com/storage/browser/crlite-filters-prod
 
 The staging environment, which contains only a fraction of the WebPKI, is here: https://console.cloud.google.com/storage/browser/crlite-filters-stage
-
 
 The [Google `gsutil` tool](https://cloud.google.com/storage/docs/gsutil) is handy for downloading entire datasets (~7 GB each). These commands would download all the files:
 
@@ -86,7 +82,7 @@ mkdir crlite-dataset/
 gsutil -m cp -r gs://crlite-filters-prod/20200101-0 crlite-dataset/
 ```
 
-The `known` folder contains JSON files named by the enrolled issuing CA of all their unexpired DER-encoded serial numbers. The `revoked` folder has files of the same issuing CA format, but contains DER-encoded serial numbers of the revoked certificates. The serials in `revoked` are not guarnateed to be a subset of `known`, as many are likely expired, so set math is required to get `known revoked` from the directories.
+The `known` folder contains JSON files named by the enrolled issuing CA of all their unexpired DER-encoded serial numbers. The `revoked` folder has files of the same issuing CA format, but contains DER-encoded serial numbers of the revoked certificates. The serials in `revoked` are not guaranteed to be a subset of `known`, as many are likely expired, so set math is required to get `known revoked` from the directories.
 
 The `mlbf` folder contains the filter and its metadata as-generated.
 
@@ -102,31 +98,12 @@ crlite_status 8
 
 ## How can I produce my own CRLite filter?
 
-You'll need the crlite repository downloaded locally, and to install the `requirements.txt` Python packages.
+Install the `rust-create-cascade` program from the CRLite repository by running `cargo install --path ./crlite/rust-create-cascade`.
 
 With a full dataset at hand from the above `gsutil` command:
 
 ```sh
-python3 ~/git/crlite/create_filter_cascade/certs_to_crlite.py -knownPath ./20200101-0/known/ -revokedPath ./20200101-0/revoked/ my_filter_identifier
-```
-
-With sufficient memory, you'll get the output filter; it should be deterministic.
-
-## How can I query my CRLite filter?
-
-Firefox uses https://github.com/mozilla/rust-cascade . There's a simple Python tool for this called [moz_crlite_query](https://github.com/mozilla/moz_crlite_query) which can be installed from [PyPi](https://pypi.org/project/moz-crlite-query/) as `pip3 install moz_crlite_query`.  Keep in mind it requires Python 3.7+:
-
-```sh
-pip3 install moz_crlite_query
-cat >/tmp/top4.txt <<EOF
-apple.com
-youtube.com
-www.google.com:443
-# This is definitely half of my top 8 spaces
-www.blogger.com
-EOF
-
-moz_crlite_query --hosts mozilla.com firefox.com --hosts getfirefox.net --hosts-file /tmp/top4.txt
+rust-create-cascade -vv --known ./20200101-0/known/ --revoked ./20200101-0/revoked/
 ```
 
 ## How can I run the CRLite backend infrastructure myself?
@@ -151,7 +128,7 @@ The contract between CRLite clients and the infrastructure allows the infrastruc
 
 ## What CT logs are monitored?
 
-Mozilla monitors all the logs listed in [Google's main list](https://www.gstatic.com/ct/log_list/log_list.json ). There's a script in the repository, [list_all_active_ct_logs](https://github.com/mozilla/crlite/blob/main/setup/list_all_active_ct_logs), which can parse Google's list, but the actual production CRLite entry uses all logs in list without filtering, and is periodically updated. Issue #144 covers the idea of loading Google's list during ct-fetch startup as an optional step.
+A CT log is monitored if its `crlite_enrolled` flag is set in the [ct-logs](https://firefox.settings.services.mozilla.com/v1/buckets/security-state-staging/collections/ct-logs/records) Remote Settings collection. This collection is periodically updated with entries from Google's [log list](https://www.gstatic.com/ct/log_list/v3/log_list.json), but the `crlite_enrolled` flag is only set after manual review by a Mozilla engineer.
 
 ## What gets stored in Redis?
 
